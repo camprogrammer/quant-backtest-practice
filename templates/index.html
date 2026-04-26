@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quant Backtest</title>
+    <style>
+      :root {
+        --bg: #f3efe6;
+        --panel: #fffdf8;
+        --ink: #1d1d1b;
+        --accent: #0f766e;
+        --accent-2: #b45309;
+        --line: #d9d2c3;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(180, 83, 9, 0.16), transparent 28%),
+          radial-gradient(circle at top right, rgba(15, 118, 110, 0.16), transparent 24%),
+          linear-gradient(180deg, #f8f5ee 0%, var(--bg) 100%);
+      }
+      .page {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+      .hero {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1.3fr 0.9fr;
+        align-items: start;
+        margin-bottom: 24px;
+      }
+      .hero-card, .panel {
+        background: rgba(255, 253, 248, 0.88);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        padding: 24px;
+        box-shadow: 0 18px 50px rgba(29, 29, 27, 0.08);
+        backdrop-filter: blur(8px);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2.2rem, 4vw, 4.4rem);
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+      }
+      p {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.6;
+      }
+      .capsule {
+        display: inline-block;
+        margin-bottom: 14px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        color: var(--panel);
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      form {
+        display: grid;
+        gap: 14px;
+      }
+      label {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      select, button {
+        width: 100%;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        padding: 14px 16px;
+        font-size: 1rem;
+        background: white;
+      }
+      button {
+        border: none;
+        color: white;
+        cursor: pointer;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+      .metric {
+        background: rgba(255, 253, 248, 0.88);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+      }
+      .metric-label {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #5f5b52;
+      }
+      .metric-value {
+        margin-top: 10px;
+        font-size: 1.7rem;
+        line-height: 1.1;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 2fr 0.95fr;
+        gap: 24px;
+      }
+      .trades {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .trades th, .trades td {
+        text-align: left;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .footer-note {
+        margin-top: 14px;
+        color: #5f5b52;
+        font-size: 0.95rem;
+      }
+      @media (max-width: 960px) {
+        .hero, .layout, .summary {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <section class="hero">
+        <div class="hero-card">
+          <div class="capsule">Quant Lab</div>
+          <h1>Moving Average Backtest Dashboard</h1>
+          <p>
+            Compare Apple, Oracle, Samsung Electronics, and SK hynix with a simple 5-day / 20-day moving-average crossover strategy. The chart marks buy and sell points and updates from local CSV data.
+          </p>
+        </div>
+        <div class="panel">
+          <form method="get" action="/">
+            <label for="ticker">Ticker</label>
+            <select id="ticker" name="ticker">
+              {% for symbol, name in tickers.items() %}
+              <option value="{{ symbol }}" {% if symbol == selected_ticker %}selected{% endif %}>{{ name }} ({{ symbol }})</option>
+              {% endfor %}
+            </select>
+            <button type="submit">Run Backtest</button>
+          </form>
+          <p class="footer-note">Selected market: {{ result.label }}. Data source CSV is refreshed on demand and stored in the project `data/` directory.</p>
+        </div>
+      </section>
+
+      <section class="summary">
+        <div class="metric"><div class="metric-label">Initial Capital</div><div class="metric-value">${{ "%.2f"|format(result.summary.initial_capital) }}</div></div>
+        <div class="metric"><div class="metric-label">Final Value</div><div class="metric-value">${{ "%.2f"|format(result.summary.final_value) }}</div></div>
+        <div class="metric"><div class="metric-label">Total Return</div><div class="metric-value">{{ "%.2f"|format(result.summary.total_return * 100) }}%</div></div>
+        <div class="metric"><div class="metric-label">Annualized</div><div class="metric-value">{{ "%.2f"|format(result.summary.annualized_return * 100) }}%</div></div>
+        <div class="metric"><div class="metric-label">Max Drawdown</div><div class="metric-value">{{ "%.2f"|format(result.summary.max_drawdown * 100) }}%</div></div>
+      </section>
+
+      <section class="layout">
+        <div class="panel">{{ result.chart_html | safe }}</div>
+        <div class="panel">
+          <h2 style="margin-top: 0;">Recent Trades</h2>
+          <table class="trades">
+            <thead>
+              <tr><th>Date</th><th>Action</th><th>Price</th></tr>
+            </thead>
+            <tbody>
+              {% for trade in result.trades[-10:] %}
+              <tr>
+                <td>{{ trade.date }}</td>
+                <td>{{ trade.action }}</td>
+                <td>${{ "%.2f"|format(trade.price) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p class="footer-note">Trade count: {{ result.summary.trade_count }}. Strategy buys on an up-cross and sells on a down-cross.</p>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

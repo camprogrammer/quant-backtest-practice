@@ -1,0 +1,8 @@
+pandas
+numpy
+plotly
+fastapi
+uvicorn[standard]
+jinja2
+yfinance
+urllib3<2

@@ -1,0 +1,27 @@
+services:
+  quant-backtest:
+    image: quant-backtest:latest
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:16
+    container_name: quant-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: quant_user
+      POSTGRES_PASSWORD: quant_pass
+      POSTGRES_DB: quant_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
